@@ -3,63 +3,202 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cloud Auth System (SQLite)</title>
+  <title>Cloud Auth System</title>
   <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; padding: 40px; display: flex; flex-direction: column; align-items: center; }
-    h2 { color: #333; }
-    .card { background: white; padding: 25px; border-radius: 10px; width: 320px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-    .card h3 { margin-top: 0; color: #007bff; }
-    input { width: 92%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; }
-    button { width: 100%; background: #007bff; color: white; border: none; padding: 10px; font-size: 16px; border-radius: 5px; cursor: pointer; transition: 0.2s; }
-    button:hover { background: #0056b3; }
-    #status { font-weight: bold; font-size: 15px; margin-top: 15px; text-align: center; color: #333; }
+    * { box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background-color: #f0f2f5; 
+      margin: 0; 
+      padding: 0; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      min-height: 100vh; 
+    }
+
+    .card { 
+      background: white; 
+      padding: 30px; 
+      border-radius: 12px; 
+      width: 360px; 
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1); 
+      text-align: center;
+    }
+
+    .card h2 { 
+      margin-top: 0; 
+      margin-bottom: 20px; 
+      color: #007bff; 
+      font-size: 24px;
+    }
+
+    input { 
+      width: 100%; 
+      padding: 12px; 
+      margin: 8px 0; 
+      border: 1px solid #ccc; 
+      border-radius: 6px; 
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #007bff;
+    }
+
+    button.primary-btn { 
+      width: 100%; 
+      background: #007bff; 
+      color: white; 
+      border: none; 
+      padding: 12px; 
+      font-size: 16px; 
+      border-radius: 6px; 
+      cursor: pointer; 
+      margin-top: 10px;
+      font-weight: 600;
+      transition: background 0.2s; 
+    }
+
+    button.primary-btn:hover { 
+      background: #0056b3; 
+    }
+
+    .toggle-container {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .toggle-link {
+      color: #007bff;
+      cursor: pointer;
+      font-weight: bold;
+      text-decoration: underline;
+    }
+
+    #error-msg { 
+      color: #dc3545; 
+      font-size: 14px; 
+      margin-top: 15px; 
+      min-height: 20px;
+    }
+
+    /* Success Screen View */
+    .success-container {
+      display: none;
+    }
+
+    .success-icon {
+      font-size: 50px;
+      color: #28a745;
+      margin-bottom: 10px;
+    }
+
+    .success-title {
+      font-size: 20px;
+      color: #28a745;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
 
-  <h2>Cloud User Authentication System</h2>
-
   <div class="card">
-    <h3>Register Account</h3>
-    <input type="text" id="regUser" placeholder="Username" required>
-    <input type="password" id="regPass" placeholder="Password" required>
-    <button onclick="register()">Register</button>
-  </div>
+    <!-- Form View -->
+    <div id="form-container">
+      <h2 id="form-title">Login</h2>
 
-  <div class="card">
-    <h3>User Login</h3>
-    <input type="text" id="loginUser" placeholder="Username" required>
-    <input type="password" id="loginPass" placeholder="Password" required>
-    <button onclick="login()">Login</button>
-  </div>
+      <input type="text" id="username" placeholder="Username" required>
+      <input type="password" id="password" placeholder="Password" required>
 
-  <p id="status"></p>
+      <button id="submit-btn" class="primary-btn" onclick="handleSubmit()">Login</button>
+
+      <p id="error-msg"></p>
+
+      <div class="toggle-container">
+        <span id="toggle-text">Don't have an account?</span>
+        <span class="toggle-link" id="toggle-link" onclick="toggleMode()">Register</span>
+      </div>
+    </div>
+
+    <!-- Success View -->
+    <div id="success-container" class="success-container">
+      <div class="success-icon">✓</div>
+      <div class="success-title" id="success-message">Success!</div>
+      <p id="success-subtext" style="color: #666; font-size: 14px;"></p>
+      <button class="primary-btn" onclick="resetForm()">Back to Form</button>
+    </div>
+  </div>
 
   <script>
-    async function register() {
-      const username = document.getElementById('regUser').value;
-      const password = document.getElementById('regPass').value;
-      
-      const res = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
-      });
-      const data = await res.json();
-      document.getElementById('status').innerText = data.message || data.error;
+    let isLogin = true;
+
+    function toggleMode() {
+      isLogin = !isLogin;
+      document.getElementById('error-msg').innerText = '';
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+
+      if (isLogin) {
+        document.getElementById('form-title').innerText = 'Login';
+        document.getElementById('submit-btn').innerText = 'Login';
+        document.getElementById('toggle-text').innerText = "Don't have an account?";
+        document.getElementById('toggle-link').innerText = 'Register';
+      } else {
+        document.getElementById('form-title').innerText = 'Register';
+        document.getElementById('submit-btn').innerText = 'Register';
+        document.getElementById('toggle-text').innerText = 'Already have an account?';
+        document.getElementById('toggle-link').innerText = 'Login';
+      }
     }
 
-    async function login() {
-      const username = document.getElementById('loginUser').value;
-      const password = document.getElementById('loginPass').value;
-      
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
-      });
-      const data = await res.json();
-      document.getElementById('status').innerText = data.message || data.error;
+    async function handleSubmit() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const errorMsg = document.getElementById('error-msg');
+
+      if (!username || !password) {
+        errorMsg.innerText = 'Please fill in all fields.';
+        return;
+      }
+
+      const endpoint = isLogin ? '/api/login' : '/api/register';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showSuccess(data.message);
+        } else {
+          errorMsg.innerText = data.error || 'Something went wrong.';
+        }
+      } catch (err) {
+        errorMsg.innerText = 'Server error. Please try again.';
+      }
+    }
+
+    function showSuccess(message) {
+      document.getElementById('form-container').style.display = 'none';
+      document.getElementById('success-container').style.display = 'block';
+      document.getElementById('success-message').innerText = isLogin ? 'Login Successful!' : 'Registration Successful!';
+      document.getElementById('success-subtext').innerText = message;
+    }
+
+    function resetForm() {
+      document.getElementById('form-container').style.display = 'block';
+      document.getElementById('success-container').style.display = 'none';
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+      document.getElementById('error-msg').innerText = '';
     }
   </script>
 </body>
